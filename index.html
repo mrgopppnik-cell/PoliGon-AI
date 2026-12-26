@@ -680,7 +680,7 @@ async function pgSavePrompt() {
 
 
 <script>
-const PG_API='http://'+'127.0.0'+'.1:11435';let pgMode='login';
+const PG_API='';let pgMode='login';
 function pgTab(m){pgMode=m;document.getElementById('tab-login').classList.toggle('active',m==='login');document.getElementById('tab-reg').classList.toggle('active',m==='reg');document.getElementById('pg-nick').style.display=m==='reg'?'block':'none';document.getElementById('pg-submit').textContent=m==='reg'?'Зарегистрироваться':'Войти';}
 function pgSetUser(u){localStorage.setItem('poligon_user',JSON.stringify(u));document.getElementById('pg-auth-overlay').style.display='none';document.getElementById('pg-gear-btn').style.display='flex';document.getElementById('pg-prof-name').innerHTML='👤 '+u.nick+(u.is_dev?' <span class="pg-dev-tag">DEV</span>':'');document.getElementById('pg-prof-mail').textContent=u.email;document.getElementById('pg-dev-btn').style.display=u.is_dev?'block':'none';}
 function pgLogout(){localStorage.removeItem('poligon_user');document.getElementById('pg-settings-modal').style.display='none';document.getElementById('pg-gear-btn').style.display='none';document.getElementById('pg-auth-overlay').style.display='flex';}

@@ -56,7 +56,7 @@ def ask_cloud(msgs):
         except Exception: return raw
 
 class H(BaseHTTPRequestHandler):
-    def log_message(self, *a): pass
+    def log_message(self, fmt, *a): print('[PoliGon]', fmt % a)
     def _j(self, obj):
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*"); self.send_header("Access-Control-Allow-Headers", "Content-Type"); self.end_headers()

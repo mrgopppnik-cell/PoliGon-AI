@@ -38,7 +38,7 @@ def auto_update():
                 open(lf, "wb").write(nd); updated = True
         except Exception: pass
     if updated and not getattr(sys, "frozen", False):
-        os.execv(sys.executable, [sys.executable] + sys.argv)
+        subprocess.Popen([sys.executable] + sys.argv); os._exit(0)
 
 def _users():
     try: return json.load(open(USERS_DB, encoding="utf-8"))

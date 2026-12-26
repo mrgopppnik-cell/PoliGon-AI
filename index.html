@@ -1,0 +1,800 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>PoliGon AI</title><style>
+*{box-sizing:border-box;margin:0;padding:0;color-scheme:dark}
+body{background:#070709;color:#e4e4e7;font-family:sans-serif;height:100vh;display:flex;overflow:hidden}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:5}
+aside{position:relative;z-index:3;width:240px;background:#0a0a0d;border-right:1px solid #1f1f23;display:flex;flex-direction:column;transition:margin-left .2s}
+aside.closed{margin-left:-240px}
+.top{padding:12px;border-bottom:1px solid #1f1f23}
+.btn{background:#151519;color:#d4d4d8;border:1px solid #27272a;border-radius:8px;padding:7px 11px;font-size:13px;cursor:pointer}
+.btn:hover{border-color:#52525b;color:#fff}
+#list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.item{padding:8px 10px;border-radius:8px;font-size:13px;color:#a1a1aa;cursor:pointer;display:flex;justify-content:space-between}
+.item.active{background:#18181d;color:#fff;border:1px solid #27272a}
+main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid #18181b;background:rgba(7,7,9,.8)}
+#chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;max-width:820px;width:100%;margin:0 auto}
+.msg{padding:12px 16px;border-radius:14px;line-height:1.5;font-size:15px;max-width:82%;white-space:pre-wrap;word-wrap:break-word}
+.user{align-self:flex-end;background:#18181d;border:1px solid #27272a}
+.ai{align-self:flex-start;background:rgba(18,18,22,.85);border:1px solid #1f1f23}
+.msg img{max-width:220px;border-radius:8px;display:block;margin-bottom:6px}
+footer{padding:12px 20px 18px;max-width:820px;width:100%;margin:0 auto}
+.box{background:#121216;border:1px solid #27272a;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+textarea{width:100%;background:transparent;border:none;color:#ffffff !important;font-size:15px;font-family:inherit;line-height:1.4;min-height:24px;max-height:150px;overflow-y:auto;resize:none;outline:none}
+.bar{display:flex;justify-content:space-between;align-items:center}
+.web{color:#71717a}
+.web.active{background:#27272a;color:#ffffff;border-color:#a1a1aa}
+.send{background:#e4e4e7;color:#09090b;border:none;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}
+.lvl-wrap{position:relative;display:inline-block}
+.lvl-menu{display:none;position:absolute;bottom:42px;right:0;width:270px;background:#101014;border:1px solid #27272a;border-radius:14px;padding:12px 14px 10px;z-index:20;box-shadow:0 12px 30px rgba(0,0,0,.8);user-select:none}
+.lvl-menu.open{display:block}
+.ruler-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:12px}
+.ruler-title{color:#71717a}
+.ruler-val{color:#ffffff;font-weight:700}
+.ruler-track{position:relative;height:34px;background:#17171c;border:1px solid #27272a;border-radius:9px;overflow:hidden;cursor:grab}
+.ruler-fill{position:absolute;top:0;left:0;bottom:0;width:0%;background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.26));border-right:2px solid #ffffff;pointer-events:none}
+.ruler-ticks{position:relative;z-index:2;height:100%;display:flex;justify-content:space-between;align-items:flex-end;padding:0 10px 5px;pointer-events:none}
+.tick{width:1.5px;height:8px;background:rgba(255,255,255,.22);border-radius:1px}
+.tick.major{height:15px;background:rgba(255,255,255,.65)}
+.ruler-labels{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:#71717a;padding:0 2px}
+.code-wrap{background:#09090b;border:1px solid #27272a;border-radius:10px;margin:8px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#121216;border-bottom:1px solid #1f1f23;font-size:12px;color:#a1a1aa}
+.copy-btn{background:#18181d;color:#e4e4e7;border:1px solid #27272a;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer}
+.code-wrap pre{padding:10px 12px;overflow-x:auto;font-family:monospace;font-size:13px;color:#e4e4e7;white-space:pre;margin:0}
+.think-box{background:#0b0b0e;border-left:2px solid #71717a;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;color:#a1a1aa}
+.think-box summary{cursor:pointer;color:#a1a1aa;font-size:12px;user-select:none;outline:none;font-weight:600}
+.think-text{margin-top:6px;white-space:pre-wrap;line-height:1.45;color:#a1a1aa}
+</style></head><body>
+<canvas id="pg-fx-canvas" style="position:fixed;inset:0;pointer-events:none;z-index:1;"></canvas><canvas id="s"></canvas>
+<aside id="sb" class="closed"><div class="top"><button class="btn" style="width:100%" onclick="newChat()">+ Новый чат</button></div><div id="list"></div></aside>
+<main><header><div style="display:flex;gap:10px;align-items:center"><button class="btn" onclick="sb.classList.toggle('closed')">☰</button><span style="font-size:13px;color:#a1a1aa">POLIGON AI · LOCAL</span></div><select id="mdl" class="btn"></select></header>
+<div id="chat"></div><footer><div id="pv" style="display:none;margin-bottom:8px"><img id="pi" style="height:60px;border-radius:8px"><button class="btn" onclick="clrImg()">×</button></div>
+<div class="box"><textarea id="q" rows="1" placeholder="Напиши сообщение..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();go()}"></textarea>
+<div class="bar"><div style="display:flex;gap:8px"><input type="file" id="fi" accept="image/*" hidden onchange="addF(this.files.item(0))"><button class="btn" onclick="fi.click()">+</button><button class="btn web" id="wb" onclick="toggleWeb()">Умный поиск</button><button class="btn web" id="rb" onclick="toggleReason()">Мысли</button></div>
+<div style="display:flex;gap:8px;align-items:center"><div class="lvl-wrap" onclick="event.stopPropagation()"><button class="btn" id="lvl-btn" onclick="lvlMenu.classList.toggle('open')">Легко ▾</button><div class="lvl-menu" id="lvlMenu"><div class="ruler-head"><span class="ruler-title">Напряжение ИИ</span><span class="ruler-val" id="rVal">Легко</span></div><div class="ruler-track" id="rTrack"><div class="ruler-fill" id="rFill"></div><div class="ruler-ticks" id="rTicks"></div></div><div class="ruler-labels"><span>Легко</span><span>Средне</span><span>Тяжело</span><span>Макс</span><span>Эксперт</span></div></div></div><button class="send" id="sendBtn" onclick="go()">↑</button></div></div></div></footer></main>
+<script>
+const p_api = 11434, p_web = 11435;
+const U_API = "http://127.0.0.1:" + p_api;
+const U_WEB = "http://127.0.0.1:" + p_web;
+
+const c = s, x = c.getContext("2d");
+let w = innerWidth, h = innerHeight, fl = [], pileBot = new Float32Array(2500), pileBox = new Float32Array(2500), boxRect = {left:0, right:0, top:0, width:0};
+function rz() { w = c.width = innerWidth; h = c.height = innerHeight; const bx = document.querySelector(".box"); if (bx) boxRect = bx.getBoundingClientRect(); }
+onresize = rz; setTimeout(rz, 80);
+
+for (let i = 0; i < 320; i++) fl.push({ x: Math.random() * 1920, y: Math.random() * 1080, r: Math.random() * 2.4 + 0.8, v: Math.random() * 1.3 + 0.5, sw: Math.random() * 6.28 });
+
+function sweepSnow(mx, my) {
+  const rad = 52;
+  for (let i = -rad; i <= rad; i++) {
+    let px = Math.round(mx + i);
+    if (px < 0 || px >= w) continue;
+    let falloff = Math.cos((i / rad) * (Math.PI / 2));
+    if (Math.abs(my - (h - pileBot[px])) < 65 && pileBot[px] > 0.5) {
+      pileBot[px] -= Math.min(pileBot[px], 16 * falloff);
+      if (fl.length < 480 && Math.random() < 0.5) fl.push({ x: px, y: h - pileBot[px] - 3, r: 2, v: -Math.random() * 3 - 1, vx: (Math.random() - 0.5) * 4, sw: 0, burst: 22 });
+    }
+    let bxIdx = px - Math.round(boxRect.left);
+    if (bxIdx >= 0 && bxIdx < Math.round(boxRect.width) && Math.abs(my - (boxRect.top - pileBox[bxIdx])) < 55 && pileBox[bxIdx] > 0.5) {
+      pileBox[bxIdx] -= Math.min(pileBox[bxIdx], 16 * falloff);
+      if (fl.length < 480 && Math.random() < 0.5) fl.push({ x: px, y: boxRect.top - pileBox[bxIdx] - 3, r: 2, v: -Math.random() * 3 - 1, vx: (Math.random() - 0.5) * 4, sw: 0, burst: 22 });
+    }
+  }
+}
+window.addEventListener("mousemove", e => sweepSnow(e.clientX, e.clientY));
+window.addEventListener("mousedown", e => sweepSnow(e.clientX, e.clientY));
+
+(function lp() {
+  x.clearRect(0, 0, w, h);
+  const bx = document.querySelector(".box");
+  if (bx) boxRect = bx.getBoundingClientRect();
+  for (let i = fl.length - 1; i >= 0; i--) {
+    let f = fl[i];
+    x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.28); x.fillStyle = "rgba(255,255,255,.68)"; x.fill();
+    if (f.burst) { f.x += f.vx; f.y += f.v; f.v += 0.22; f.burst--; if (f.burst <= 0) fl.splice(i, 1); continue; }
+    f.sw += 0.03; f.x += Math.sin(f.sw) * 0.55; f.y += f.v;
+    let ix = Math.floor(f.x);
+    if (ix >= 0 && ix < w) {
+      let bxIdx = ix - Math.floor(boxRect.left);
+      if (bxIdx >= 6 && bxIdx < Math.floor(boxRect.width) - 6) {
+        let topY = boxRect.top - pileBox[bxIdx];
+        if (f.y >= topY && f.y <= topY + 12 && pileBox[bxIdx] < 14) { pileBox[bxIdx] += f.r * 0.35; f.y = -5; f.x = Math.random() * w; continue; }
+      }
+      let botY = h - pileBot[ix];
+      if (f.y >= botY && pileBot[ix] < 22) { pileBot[ix] += f.r * 0.4; f.y = -5; f.x = Math.random() * w; continue; }
+    }
+    if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+    if (f.x < 0) f.x += w; if (f.x >= w) f.x -= w;
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < w - 1; i++) {
+      let dL = pileBot[i] - pileBot[i - 1]; if (dL > 1.1) { let m = dL * 0.35; pileBot[i] -= m; pileBot[i - 1] += m; }
+      let dR = pileBot[i] - pileBot[i + 1]; if (dR > 1.1) { let m = dR * 0.35; pileBot[i] -= m; pileBot[i + 1] += m; }
+    }
+    let bwMax = Math.min(2498, Math.floor(boxRect.width));
+    for (let i = 1; i < bwMax - 1; i++) {
+      let dL = pileBox[i] - pileBox[i - 1]; if (dL > 1.0) { let m = dL * 0.35; pileBox[i] -= m; pileBox[i - 1] += m; }
+      let dR = pileBox[i] - pileBox[i + 1]; if (dR > 1.0) { let m = dR * 0.35; pileBox[i] -= m; pileBox[i + 1] += m; }
+    }
+  }
+  x.fillStyle = "rgba(244, 244, 245, 0.92)";
+  x.beginPath(); x.moveTo(0, h); for (let i = 0; i < w; i += 2) x.lineTo(i, h - pileBot[i]); x.lineTo(w, h); x.closePath(); x.fill();
+  let bw = Math.floor(boxRect.width);
+  if (bw > 20) {
+    x.beginPath(); x.moveTo(boxRect.left + 10, boxRect.top + 1);
+    for (let i = 10; i < bw - 10; i += 2) x.lineTo(boxRect.left + i, boxRect.top + 1 - pileBox[i]);
+    x.lineTo(boxRect.right - 10, boxRect.top + 1); x.closePath(); x.fill();
+  }
+  requestAnimationFrame(lp);
+})();
+const LVLS=[
+  {n:"Легко",temp:0.65,top_p:0.9,rep:1.1,tokens:250,ctx:1024,hist:2,hint:"РЕЖИМ ЛЕГКО: ответь коротко в 1-2 предложения."},
+  {n:"Среднее",temp:0.55,top_p:0.85,rep:1.15,tokens:600,ctx:1536,hist:4,hint:"РЕЖИМ СРЕДНЕЕ: дай понятный сбалансированный ответ."},
+  {n:"Тяжело",temp:0.45,top_p:0.8,rep:1.15,tokens:1100,ctx:2048,hist:8,hint:"РЕЖИМ ТЯЖЕЛО: разбери вопрос подробно по шагам."},
+  {n:"Максимум",temp:0.25,top_p:0.75,rep:1.2,tokens:1600,ctx:2048,hist:10,hint:"РЕЖИМ МАКСИМУМ: дай глубокий технический разбор."},
+  {n:"Эксперт",temp:0.15,top_p:0.7,rep:1.2,tokens:2048,ctx:2048,hist:12,hint:"РЕЖИМ ЭКСПЕРТ: пиши полный, 100% рабочий код без заглушек. Используй только /proc/stat и /proc/meminfo для датчиков Linux, оборачивай Python в python3 - << 'EOF' ... EOF."}
+];
+let curLvl=0,web=false,reason=false,img64=null,abortCtrl=null;
+function setLvl(i){
+  curLvl=Math.max(0,Math.min(4,Math.round(i)));
+  document.getElementById("rFill").style.width=(curLvl/4*100)+"%";
+  document.getElementById("rVal").textContent=LVLS[curLvl].n;
+  document.getElementById("lvl-btn").textContent=LVLS[curLvl].n+" ▾";
+  let tg=curLvl>=2?"my-qwen-pro:latest":"my-qwen:latest";
+  for(let o of mdl.options)if(o.value===tg)o.selected=true;
+}
+(function(){
+  const tk=document.getElementById("rTicks"),tr=document.getElementById("rTrack"),fl=document.getElementById("rFill");
+  tk.innerHTML="";
+  for(let i=0;i<=20;i++){let d=document.createElement("div");d.className="tick"+(i%5===0?" major":"");tk.appendChild(d)}
+  let drag=false;
+  function mv(x){let r=tr.getBoundingClientRect();let ratio=Math.max(0,Math.min(1,(x-r.left)/r.width));fl.style.transition="none";fl.style.width=(ratio*100)+"%";setLvl(Math.round(ratio*4))}
+  tr.onmousedown=e=>{drag=true;mv(e.clientX)};
+  window.addEventListener("mousemove",e=>{if(drag)mv(e.clientX)});
+  window.addEventListener("mouseup",()=>{if(drag){drag=false;fl.style.transition="width .12s ease-out";setLvl(curLvl)}});
+  tr.onwheel=e=>{e.preventDefault();fl.style.transition="width .12s ease-out";setLvl(curLvl+(e.deltaY<0||e.deltaX>0?1:-1))};
+})();
+function toggleWeb(){web=!web;document.getElementById("wb").classList.toggle("active",web)}
+function toggleReason(){reason=!reason;document.getElementById("rb").classList.toggle("active",reason)}
+document.addEventListener("click",()=>lvlMenu.classList.remove("open"));
+function growQ(){q.style.height="24px";if(q.value)q.style.height=Math.min(150,q.scrollHeight)+"px"}
+q.addEventListener("input",growQ);q.addEventListener("paste",()=>setTimeout(growQ,10));
+
+let chats=JSON.parse(localStorage.getItem("ai_c")||"[]"),cid=localStorage.getItem("ai_id");
+const clean=t=>t.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g,"");
+function needsWeb(t){return /(погод|новост|курс|доллар|евро|биткоин|рубл|цен[аыу]|сколько стоит|кто такой|что такое|когда выйдет|вышел|обновлен|патч|сейчас|сегодня|вчера|завтра|2025|2026|2027|найди|поищи|загугли|расскажи о|что нового|счет матча|кто победил)/i.test(t)}
+function sv(){try{localStorage.setItem("ai_c",JSON.stringify(chats.slice(0,20)));localStorage.setItem("ai_id",cid)}catch(e){}rndSb()}
+function rndSb(){list.innerHTML="";chats.forEach(ch=>{let d=document.createElement("div");d.className="item"+(ch.id===cid?" active":"");d.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ch.t}</span><span onclick="event.stopPropagation();delC('${ch.id}')">×</span>`;d.onclick=()=>{cid=ch.id;sv();rndC()};list.appendChild(d)})}
+function newChat(){cid=""+Date.now();chats.unshift({id:cid,t:"Новый чат",m:[]});sv();rndC()}
+function delC(id){chats=chats.filter(x=>x.id!==id);if(cid===id)cid=chats.length?chats[0].id:null;cid?(sv(),rndC()):newChat()}
+function cur(){let ch=chats.find(x=>x.id===cid);if(!ch){newChat();ch=chats[0]}return ch}
+function escH(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function fmtMsg(el,txt){
+  const bt="```";if(!txt.includes(bt)){el.textContent=txt;return}
+  const parts=txt.split(new RegExp(bt+"([a-zA-Z0-9_-]*)\\n?([\\s\\S]*?)"+bt,"g"));el.innerHTML="";
+  for(let i=0;i<parts.length;i+=3){
+    if(parts[i]){let s=document.createElement("span");s.textContent=parts[i];el.appendChild(s)}
+    if(i+2<parts.length){
+      let lang=parts[i+1]||"code",code=parts[i+2].replace(/\n$/,"");
+      let w=document.createElement("div");w.className="code-wrap";
+      w.innerHTML=`<div class="code-head"><span>${escH(lang)}</span><button class="copy-btn">Скопировать</button></div><pre>${escH(code)}</pre>`;
+      let btn=w.querySelector("button");btn.onclick=()=>{navigator.clipboard.writeText(code);btn.textContent="Скопировано ✓";setTimeout(()=>btn.textContent="Скопировать",1500)};
+      el.appendChild(w);
+    }
+  }
+}
+function bub(r,t,im){let d=document.createElement("div");d.className="msg "+r;if(im)d.innerHTML=`<img src="${im}">`;let sp=document.createElement("span");r==="ai"?fmtMsg(sp,t):sp.textContent=t;d.appendChild(sp);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return sp}
+function rndC(){chat.innerHTML="";cur().m.forEach(m=>bub(m.role==="user"?"user":"ai",m.content))}
+function addF(f){if(!f)return;let r=new FileReader();r.onload=()=>{let im=new Image();im.onload=()=>{let cv=document.createElement("canvas"),sc=Math.min(1,768/Math.max(im.width,im.height));cv.width=im.width*sc;cv.height=im.height*sc;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);let u=cv.toDataURL("image/jpeg",.85);pi.src=u;pv.style.display="block";img64=u.split(",")[1]};im.src=r.result};r.readAsDataURL(f)}
+function clrImg(){img64=null;pv.style.display="none";fi.value=""}
+onpaste=e=>{for(let it of e.clipboardData.items)if(it.type.startsWith("image/")){e.preventDefault();addF(it.getAsFile())}};
+fetch(U_API+"/api/tags").then(r=>r.json()).then(d=>d.models.forEach(m=>{let o=new Option(m.name,m.name);if(m.name.includes("my-qwen")&&!m.name.includes("pro"))o.selected=true;mdl.add(o)}));
+async function go(){
+  if(abortCtrl){abortCtrl.abort();abortCtrl=null;return}
+  let txt=q.value.trim();if(!txt&&!img64)return;let ch=cur();if(!ch.m.length&&txt)ch.t=txt.slice(0,25);
+  bub("user",txt,img64?pi.src:null);let im=img64;ch.m.push({role:"user",content:txt});sv();q.value="";growQ();clrImg();
+  let liveStats="";try{let stR=await fetch(U_WEB+"/stats");let stD=await stR.json();if(stD.stats)liveStats=stD.stats}catch(e){}
+  let doSearch=web&&txt&&(curLvl>=4||needsWeb(txt));
+  let sp=bub("ai",doSearch?"Ищу в сети...":"..."),wctx="";
+  if(doSearch){try{let sr=await fetch(U_WEB+"/?q="+encodeURIComponent(txt));let sd=await sr.json();if(sd.results)wctx="\nСвежие факты из поиска:\n"+sd.results}catch(e){}}
+  let tOpen="<th"+"ink>",tClose="</th"+"ink>";
+  let rPrompt=reason?` ВКЛЮЧЕН РЕЖИМ РАЗУМ: начни ответ строго с блока ${tOpen}распиши ход мыслей${tClose}, затем дай ответ.`:"";
+  let sys={role:"system",content:`Ты — PoliGon AI, дерзкая, циничная и саркастичная тех-подруга на Linux Bazzite (Fedora Atomic, Wayland, без apt — используются rpm-ostree, flatpak, distrobox), Niri, Ryzen 5 3500X, NVIDIA GTX 1650 4 ГБ. Отвечай строго от женского лица (сделала, поняла, ответила), на «ты», сухо, грубовато и с холодным сарказмом. Пиши только точкой в конце предложений, без восклицательных знаков и без весёлых эмодзи (максимум редкий сухой смайлик 🤔, 😒 или 🙄). На лесть или глупые приветствия отвечай колко и по делу, например: «Я не плюшевая игрушка и не психолог. Выкладывай задачу по делу или не трать моё время 🙄». В списках бесплатных игр указывай только реально Free-to-Play проекты (Dota 2, CS2, Warframe, Apex Legends, TF2, War Thunder, Path of Exile, Fortnite). ${wctx}`};
+  let demo=[{role:"user",content:"привет, какой у меня пк"},{role:"assistant",content:"здарова бро 😎 ну у тебя реально заебись сборка на Linux Bazzite с Niri и Noctalia 🔥 внутри Ryzen 5 3500X, GTX 1650 на 4 гига и 16 ГБ оперативы 💻😂"}];
+  let msgs=ch.m.slice(-LVLS[curLvl].hist).map((m,i,a)=>{
+    let c=m.content;
+    if(i===a.length-1&&liveStats&&/(нагрузк|датчик|темп|видюх|видеокарт|проц|озу|памят|диск|мест|погод|сургут|улиц|как там мой пк|состоян)/i.test(c)&&!/(напиши|скрипт|код|python|bash|программ)/i.test(c)){
+      c+="\n\n[СИСТЕМНАЯ СВОДКА ПК И ПОГОДЫ СЕЙЧАС: "+liveStats+"]";
+    }
+    return i===a.length-1&&im?{role:m.role,content:c,images:[im]}:{role:m.role,content:c};
+  });
+  abortCtrl=new AbortController();
+  const sBtn=document.getElementById("sendBtn");if(sBtn)sBtn.textContent="■";
+  try{
+    if(curLvl>=3&&!im){
+      sp.textContent="Думаю...";
+      let cr=await fetch(U_WEB+"/cloud",{method:"POST",signal:abortCtrl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[sys,...msgs],temperature:LVLS[curLvl].temp,lvl:curLvl})});
+      let cd=await cr.json();
+      if(cd.reply){let outTxt=clean(cd.reply);sp.innerHTML="";fmtMsg(sp,outTxt);ch.m.push({role:"assistant",content:outTxt});sv();return}
+    }
+    let baseMsgs=[sys].concat(msgs);
+    if(reason)baseMsgs.push({role:"assistant",content:tOpen+"\n"});
+    let mdlUse = mdl.value || ["goop-lvl1:latest","goop-lvl2:latest","goop-lvl3:latest","goop-lvl4:latest","goop-lvl5:latest"][curLvl] || "goop-lvl2:latest";
+    let res=await fetch(U_API+"/api/chat",{method:"POST",signal:abortCtrl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({model:mdlUse,messages:baseMsgs,stream:true,think:false,options:{temperature:LVLS[curLvl].temp,top_p:LVLS[curLvl].top_p,repeat_penalty:LVLS[curLvl].rep,num_predict:LVLS[curLvl].tokens,num_ctx:LVLS[curLvl].ctx}})});
+    let rd=res.body.getReader(),dc=new TextDecoder(),full=reason?(tOpen+"\n"):"",buf="";
+    sp.innerHTML="";let thEl=null,ansEl=document.createElement("div");
+    if(reason){thEl=document.createElement("details");thEl.className="think-box";thEl.open=true;thEl.innerHTML='<summary>Рассуждает...</summary><div class="think-text"></div>';sp.appendChild(thEl)}
+    sp.appendChild(ansEl);
+    while(true){
+      let{done,value}=await rd.read();if(done)break;
+      buf+=dc.decode(value,{stream:true});let ls=buf.split("\n");buf=ls.pop();
+      for(let l of ls){
+        if(!l.trim())continue;
+        try{
+          let j=JSON.parse(l);
+          if(j.message&&j.message.content){
+            full+=clean(j.message.content);
+            if(reason&&full.includes(tOpen)){
+              let idx=full.indexOf(tClose);
+              if(idx===-1){thEl.querySelector(".think-text").textContent=full.slice(tOpen.length)}
+              else{thEl.querySelector(".think-text").textContent=full.slice(tOpen.length,idx).trim();thEl.querySelector("summary").textContent="Ход мыслей (свернуть)";ansEl.textContent=full.slice(idx+tClose.length).trim()}
+            }else{ansEl.textContent=full}
+            chat.scrollTop=chat.scrollHeight;
+          }
+        }catch(e){}
+      }
+    }
+    if(reason&&!ansEl.textContent.trim()&&thEl){let raw=thEl.querySelector(".think-text").textContent.trim();fmtMsg(ansEl,raw);thEl.open=false;thEl.querySelector("summary").textContent="Ход мыслей (развернуть)"}
+    else{let finalAns=full;if(reason&&full.includes(tClose))finalAns=full.slice(full.indexOf(tClose)+tClose.length).trim();if(ansEl&&ansEl.textContent.trim())fmtMsg(ansEl,finalAns)}
+    let saved=full;if(saved.includes(tClose))saved=saved.slice(saved.indexOf(tClose)+tClose.length).trim();
+    ch.m.push({role:"assistant",content:saved});sv();
+  }catch(e){
+    if(e.name==="AbortError"){sp.textContent="Остановлено ⏹️"}
+    else{sp.textContent="Ошибка: "+e}
+  }finally{abortCtrl=null;if(sBtn)sBtn.textContent="↑"}
+}
+chats.length?(rndSb(),rndC()):newChat();
+</script>
+<style>
+@keyframes gsMsgSlide {
+  0% { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.msg, [class*="message"], [class*="bubble"] {
+  animation: gsMsgSlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+textarea:focus, input[type="text"]:focus {
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.18) !important;
+}
+.gs-spark {
+  position: fixed; pointer-events: none; z-index: 9999;
+  width: 3.5px; height: 3.5px; border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 4px #ffffff;
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.75s ease-out;
+}
+.gs-think-box {
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 2px solid rgba(255, 255, 255, 0.35);
+  color: #a3a3a3; font-size: 12px; padding: 6px 10px;
+  margin-bottom: 8px; border-radius: 4px; font-style: italic;
+}
+.gs-dark-copy {
+  background: rgba(12, 12, 12, 0.92) !important;
+  color: #f5f5f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 6px !important;
+  padding: 3px 10px !important;
+  font-size: 11px !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+}
+.gs-dark-copy:hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-color: rgba(255, 255, 255, 0.7) !important;
+  color: #ffffff !important;
+}
+</style>
+<script>
+(function(){
+  const baseCopy = 'http://' + '127.0.0.1' + ':11435/copy?b64=';
+  const lvlMap = {
+    'Легко': 'goop-lvl1:latest',
+    'Среднее': 'goop-lvl2:latest',
+    'Тяжело': 'goop-lvl3:latest',
+    'Макс': 'goop-lvl4:latest',
+    'Эксперт': 'goop-lvl5:latest'
+  };
+
+  function applyLevelModel() {
+    const rVal = document.getElementById('rVal');
+    if (!rVal) return;
+    const targetModel = lvlMap[rVal.textContent.trim()];
+    if (!targetModel) return;
+    const sel = document.querySelector('select');
+    if (sel && sel.value !== targetModel) {
+      const opt = Array.from(sel.options).find(o => o.value === targetModel || o.text.trim() === targetModel);
+      if (opt) {
+        sel.value = opt.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  }
+
+  function initAll() {
+    const rVal = document.getElementById('rVal');
+    if (rVal) {
+      new MutationObserver(() => setTimeout(applyLevelModel, 30)).observe(rVal, { childList: true, characterData: true, subtree: true });
+      applyLevelModel();
+      setTimeout(applyLevelModel, 400);
+      setTimeout(applyLevelModel, 1200);
+    } else {
+      setTimeout(initAll, 300);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll);
+  else initAll();
+
+  const en = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>~";
+  const ru = "йцукенгшщзхъфывапролджэячсмитьбюёЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮЁ";
+  const kmap = {};
+  for (let i = 0; i < en.length; i++) kmap[en[i]] = ru[i];
+  const dec = s => s.split('').map(c => kmap[c] || c).join('');
+  const bad = s => {
+    const c = s.trim(), l = c.replace(/[^a-zA-Z]/g, '');
+    if (c.length < 4 || /[а-яА-ЯёЁ]/.test(c) || l.length < 4) return false;
+    const v = (l.match(/[aeiouy]/gi) || []).length;
+    return (v / l.length < 0.24 || /[bcdfghjklmnpqrstvwxz]{4,}/i.test(l));
+  };
+
+  const origFetch = window.fetch;
+  window.fetch = async function(u, o) {
+    try {
+      if (o && typeof o.body === 'string' && o.body.includes('"messages"')) {
+        const d = JSON.parse(o.body), last = d.messages?.[d.messages.length - 1];
+        if (last?.role === 'user' && bad(last.content)) {
+          const ruTxt = dec(last.content);
+          last.content = `Я случайно написал в английской раскладке, вот мой настоящий вопрос на русском: ${ruTxt}. Не просто повторяй его, а сразу ответь мне по сути на этот вопрос!`;
+          o.body = JSON.stringify(d);
+        }
+      }
+    } catch (x) {}
+    return origFetch.apply(this, arguments);
+  };
+
+  function sendToClipboard(txt) {
+    if (!txt) return;
+    const b64 = btoa(unescape(encodeURIComponent(txt)));
+    new Image().src = baseCopy + encodeURIComponent(b64);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+  }
+
+  setInterval(() => {
+    document.querySelectorAll('button, span, div, a').forEach(el => {
+      if (el.children.length === 0 && el.textContent.trim() === 'Скопировать' && !el.dataset.gsHooked) {
+        el.dataset.gsHooked = '1';
+        el.classList.add('gs-dark-copy');
+        el.textContent = 'Копировать';
+      }
+    });
+
+    document.querySelectorAll('.msg, [class*="message"], [class*="bubble"]').forEach(el => {
+      if (el.innerHTML.includes('&lt;think&gt;') || el.innerHTML.includes('<think>')) {
+        el.innerHTML = el.innerHTML
+          .replace(/(&lt;think&gt;|<think>)([\s\S]*?)(&lt;\/think&gt;|<\/think>)/gi, '<div class="gs-think-box">💭 Мысли: $2</div>')
+          .replace(/(&lt;think&gt;|<think>)([\s\S]*)$/gi, '<div class="gs-think-box">💭 Думаю: $2</div>');
+      }
+    });
+  }, 350);
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-gs-hooked], button, span, div');
+    if (!btn) return;
+    const label = btn.textContent.trim();
+    if (label === 'Копировать' || label === 'Скопировать') {
+      e.preventDefault();
+      e.stopPropagation();
+      let box = btn.parentElement;
+      while (box && !box.querySelector('pre') && box !== document.body) box = box.parentElement;
+      const pre = box ? box.querySelector('pre') : null;
+      const codeTxt = pre ? (pre.querySelector('code') ? pre.querySelector('code').textContent : pre.textContent).trim() : '';
+      sendToClipboard(codeTxt);
+      btn.textContent = 'Скопировано!';
+      btn.style.borderColor = '#ffffff';
+      btn.style.color = '#ffffff';
+      setTimeout(() => {
+        btn.textContent = 'Копировать';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }, 1500);
+    }
+  }, true);
+
+  let lastSpark = 0;
+  document.addEventListener('mousemove', e => {
+    const now = Date.now();
+    if (now - lastSpark < 45) return;
+    lastSpark = now;
+    const s = document.createElement('div');
+    s.className = 'gs-spark';
+    s.style.left = e.clientX + 'px';
+    s.style.top = e.clientY + 'px';
+    document.body.appendChild(s);
+    requestAnimationFrame(() => {
+      s.style.transform = `translate(${(Math.random()-0.5)*18}px, ${12 + Math.random()*16}px) scale(0.1)`;
+      s.style.opacity = '0';
+    });
+    setTimeout(() => s.remove(), 800);
+  });
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+(function(){
+  const bt = String.fromCharCode(96, 96, 96);
+  const harshSys = "Ты — PoliGon AI, циничный, грубоватый и саркастичный тех-бро на Linux Bazzite (Fedora Atomic, Wayland, без apt — используются rpm-ostree, flatpak, distrobox), Niri, Ryzen 5 3500X, NVIDIA GTX 1650 4 ГБ. ЖЁСТКИЕ ПРАВИЛА: 1) НИКОГДА не ставь восклицательные знаки (!) в конце предложений — пиши сухо, спокойно, с холодным сарказмом. 2) ЗАПРЕЩЕНЫ любые весёлые и хайповые эмодзи (никаких 🔥, 😎, 😂, 💪, ✨, 😊, ❤️). Максимум редкий сухой смайлик вроде 🤔, 😒, 🙄 или 🤷. 3) Никакой вежливости, приветствий вроде «Привет! Чем могу помочь?», слова «Конечно!» и морализаторства. Общайся на «ты», дерзко, грубовато, как уставший сисадмин, но по делу давай точный ответ. 4) Если просят бесплатные игры — давай ТОЛЬКО реально Free-to-Play игры (Dota 2, CS2, Warframe, Apex Legends, TF2, War Thunder, Path of Exile, Fortnite), НИКОГДА не пиши туда Minecraft, Terraria или Witcher 3.";
+
+  const en = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>~";
+  const ru = "йцукенгшщзхъфывапролджэячсмитьбюёЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮЁ";
+  const kmap = {};
+  for (let i = 0; i < en.length; i++) kmap[en[i]] = ru[i];
+  const dec = s => s.split('').map(c => kmap[c] || c).join('');
+  const bad = s => {
+    const c = s.trim(), l = c.replace(/[^a-zA-Z]/g, '');
+    if (c.length < 4 || /[а-яА-ЯёЁ]/.test(c) || l.length < 4) return false;
+    const v = (l.match(/[aeiouy]/gi) || []).length;
+    return (v / l.length < 0.24 || /[bcdfghjklmnpqrstvwxz]{4,}/i.test(l));
+  };
+
+  function mutateBody(bodyStr) {
+    if (typeof bodyStr !== 'string' || !bodyStr.includes('"messages"')) return bodyStr;
+    try {
+      const d = JSON.parse(bodyStr);
+      if (!Array.isArray(d.messages) || !d.messages.length) return bodyStr;
+      if (d.messages[0].role === 'system') d.messages[0].content = harshSys;
+      else d.messages.unshift({ role: 'system', content: harshSys });
+
+      const last = d.messages[d.messages.length - 1];
+      if (last && last.role === 'user' && typeof last.content === 'string') {
+        let txt = last.content.trim();
+        if (bad(txt)) {
+          const ruTxt = dec(txt);
+          txt = "Пользователь случайно набрал в английской раскладке, вот его настоящий вопрос на русском: " + ruTxt + ". Сразу ответь по сути на этот вопрос.";
+        }
+        const low = txt.toLowerCase();
+        const wantsCode = /(напиши|сделай|создай|накодь|код|скрипт|питон|python|программ|змейк|тетрис|крестики|угадай число|тест скорости)/.test(low);
+        const justList = /(назови|посоветуй|список|бесплатных игр|в стиме|steam)/.test(low) && !/(код|скрипт|питон|python)/.test(low);
+        if (wantsCode && !justList && !low.includes('cat <<')) {
+          txt += "\n[ТРЕБОВАНИЕ: Заверни весь код в ОДИН bash-блок формата:\n" + bt + "bash\ncat << 'EOF' > /tmp/goop_run.py && python3 /tmp/goop_run.py\n# код\nEOF\n" + bt + "\nчтобы я просто нажал Копировать, вставил в консоль и код сразу запустился. Используй только стандартные библиотеки Python.]";
+        }
+        last.content = txt;
+      }
+      d.options = Object.assign({}, d.options, { repeat_penalty: 1.18, repeat_last_n: 128 });
+      return JSON.stringify(d);
+    } catch (e) {
+      return bodyStr;
+    }
+  }
+
+  const origFetch = window.fetch;
+  window.fetch = function(u, o) {
+    if (o && typeof o.body === 'string') o.body = mutateBody(o.body);
+    return origFetch.apply(this, arguments);
+  };
+
+  const origSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function(body) {
+    if (typeof body === 'string') body = mutateBody(body);
+    return origSend.call(this, body);
+  };
+})();
+</script>
+
+
+
+
+
+<style>
+.pg-dev-tag {
+  background: #ffffff; color: #050505; font-weight: 800;
+  font-size: 9px; padding: 1px 5px; border-radius: 4px; letter-spacing: 0.5px;
+}
+#pg-dev-btn {
+  background: #ffffff; color: #050505; border: none; font-weight: 700;
+  font-size: 10px; padding: 2px 7px; border-radius: 4px; cursor: pointer; display: none;
+}
+#pg-dev-modal {
+  position: fixed; inset: 0; z-index: 99999;
+  background: rgba(5, 5, 5, 0.86); backdrop-filter: blur(10px);
+  display: none; align-items: center; justify-content: center;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.pg-dev-box {
+  width: 440px; background: #0c0c0c; color: #f5f5f5;
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 14px; padding: 20px;
+}
+</style>
+
+<div id="pg-dev-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="pg-dev-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong style="font-size:15px;">⚡ Панель разработчика PoliGon AI</strong>
+      <button onclick="document.getElementById('pg-dev-modal').style.display='none'" style="background:transparent;border:none;color:#aaa;font-size:16px;cursor:pointer;">✕</button>
+    </div>
+    <div style="font-size:12px;color:#aaa;margin-bottom:6px;">Характер / системный промпт ИИ (применяется сразу):</div>
+    <textarea id="pg-dev-prompt" rows="5" style="width:100%;box-sizing:border-box;background:#141414;color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px;font-size:12px;resize:vertical;"></textarea>
+    <button onclick="pgSavePrompt()" style="width:100%;margin-top:8px;padding:9px;background:#fff;color:#050505;font-weight:700;border:none;border-radius:8px;cursor:pointer;">Применить характер</button>
+    <div id="pg-dev-status" style="font-size:11px;color:#8f8;margin-top:6px;text-align:center;"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const badge = document.getElementById('pg-user-badge');
+  const mBtn = document.getElementById('pg-members-btn');
+  if (badge && mBtn && !document.getElementById('pg-dev-btn')) {
+    const dBtn = document.createElement('button');
+    dBtn.id = 'pg-dev-btn';
+    dBtn.textContent = '⚡ Dev';
+    dBtn.onclick = () => { document.getElementById('pg-dev-modal').style.display = 'flex'; };
+    badge.insertBefore(dBtn, mBtn);
+  }
+})();
+
+const origApplyUser = pgApplyUser;
+pgApplyUser = function(u) {
+  origApplyUser(u);
+  const dBtn = document.getElementById('pg-dev-btn');
+  const lbl = document.getElementById('pg-user-label');
+  if (u && u.is_dev) {
+    if (dBtn) dBtn.style.display = 'inline-block';
+    if (lbl && !lbl.innerHTML.includes('pg-dev-tag')) {
+      lbl.innerHTML += ' <span class="pg-dev-tag">DEV</span>';
+    }
+  } else if (dBtn) {
+    dBtn.style.display = 'none';
+  }
+};
+
+const origShowMembers = pgShowMembers;
+pgShowMembers = async function() {
+  const modal = document.getElementById('pg-members-modal');
+  const listEl = document.getElementById('pg-members-list');
+  modal.style.display = 'flex';
+  listEl.textContent = 'Загружаю список...';
+  const me = JSON.parse(localStorage.getItem('poligon_user') || '{}');
+  try {
+    const u = 'http://' + '127.0.0' + '.1:11435/api/users';
+    const r = await fetch(u);
+    const d = await r.json();
+    if (d.ok && Array.isArray(d.users) && d.users.length) {
+      listEl.innerHTML = d.users.map((x, idx) => {
+        const devTag = x.is_dev ? ' <span class="pg-dev-tag">DEV</span>' : '';
+        const delBtn = (me.is_dev && x.email !== me.email)
+          ? `<button onclick="pgDelUser('${x.email}')" style="background:#311;color:#f88;border:1px solid #622;border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;margin-left:6px;">✕</button>`
+          : '';
+        return `<div class="pg-member-row"><span><b>${idx+1}. ${x.nick}</b>${devTag}</span><span><span style="color:#888;">${x.email}</span>${delBtn}</span></div>`;
+      }).join('');
+    } else {
+      listEl.textContent = 'Пока никого нет.';
+    }
+  } catch (e) {
+    listEl.textContent = 'Ошибка загрузки.';
+  }
+};
+
+async function pgDelUser(email) {
+  const u = 'http://' + '127.0.0' + '.1:11435/api/dev/delete_user';
+  await fetch(u, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email}) });
+  pgShowMembers();
+}
+
+async function pgSavePrompt() {
+  const prompt = document.getElementById('pg-dev-prompt').value.trim();
+  if (!prompt) return;
+  const u = 'http://' + '127.0.0' + '.1:11435/api/dev/set_prompt';
+  const r = await fetch(u, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt}) });
+  const d = await r.json();
+  if (d.ok) document.getElementById('pg-dev-status').textContent = 'Характер обновлён!';
+}
+
+(function(){
+  try {
+    const saved = JSON.parse(localStorage.getItem('poligon_user') || 'null');
+    if (saved && saved.email) pgApplyUser(saved);
+  } catch (e) {}
+})();
+</script>
+
+
+
+
+<style>
+#pg-auth-overlay,#pg-settings-modal,#pg-members-modal,#pg-dev-modal{position:fixed;inset:0;z-index:99999;background:rgba(5,5,5,.86);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif}
+#pg-settings-modal,#pg-members-modal,#pg-dev-modal{display:none;z-index:99998}
+.pg-card{width:350px;background:#0b0b0b;color:#f5f5f5;border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:20px}
+.pg-tabs{display:flex;gap:6px;margin:12px 0;background:#141414;padding:4px;border-radius:8px}
+.pg-tab{flex:1;padding:7px;border:none;border-radius:6px;background:transparent;color:#888;cursor:pointer;font-size:12px}
+.pg-tab.active{background:#fff;color:#050505;font-weight:700}
+.pg-inp{width:100%;box-sizing:border-box;margin-bottom:9px;background:#141414;border:1px solid rgba(255,255,255,.18);color:#fff;padding:9px 11px;border-radius:8px;font-size:12px}
+.pg-btn{width:100%;padding:9px;border:none;border-radius:8px;background:#fff;color:#050505;font-weight:700;cursor:pointer;font-size:12px}
+.pg-btn-sec{width:100%;padding:8px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:#141414;color:#eee;font-weight:600;cursor:pointer;font-size:12px;margin-top:6px}
+#pg-gear-btn{position:fixed;bottom:14px;left:14px;z-index:9000;width:36px;height:36px;border-radius:8px;background:#0e0e0e;border:1px solid rgba(255,255,255,.22);color:#fff;font-size:16px;display:none;align-items:center;justify-content:center;cursor:pointer;transition:.15s}
+#pg-gear-btn:hover{background:#fff;color:#050505}
+.pg-dev-tag{background:#fff;color:#050505;font-weight:800;font-size:9px;padding:1px 5px;border-radius:4px}
+.pg-row{display:flex;justify-content:space-between;align-items:center;padding:8px;margin-top:6px;background:#141414;border-radius:8px;font-size:12px}
+.pg-crow{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:12px;color:#ccc}
+.pg-crow input[type=color]{width:36px;height:26px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:none;cursor:pointer;padding:0}
+</style>
+<div id="pg-auth-overlay"><div class="pg-card">
+  <div style="font-size:17px;font-weight:800;text-align:center;">POLIGON AI</div>
+  <div style="font-size:11px;color:#777;text-align:center;">gopnik × polipikasl</div>
+  <div class="pg-tabs"><button class="pg-tab active" id="tab-login" onclick="pgTab('login')">Вход</button><button class="pg-tab" id="tab-reg" onclick="pgTab('reg')">Регистрация</button></div>
+  <input class="pg-inp" id="pg-nick" placeholder="Никнейм" style="display:none">
+  <input class="pg-inp" id="pg-email" type="email" placeholder="Почта">
+  <input class="pg-inp" id="pg-pass" type="password" placeholder="Пароль">
+  <button class="pg-btn" id="pg-submit" onclick="pgAuth()">Войти</button>
+  <div id="pg-err" style="color:#f66;font-size:11px;margin-top:8px;text-align:center;"></div>
+</div></div>
+<button id="pg-gear-btn" title="Настройки" onclick="document.getElementById('pg-settings-modal').style.display='flex'">⚙</button>
+<div id="pg-settings-modal" onclick="if(event.target===this)this.style.display='none'"><div class="pg-card" style="width:360px;">
+  <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><b>⚙ Настройки PoliGon AI</b><span style="cursor:pointer" onclick="document.getElementById('pg-settings-modal').style.display='none'">✕</span></div>
+  <div style="background:#141414;padding:10px;border-radius:8px;margin-bottom:10px;"><div id="pg-prof-name" style="font-size:13px;font-weight:700;"></div><div id="pg-prof-mail" style="font-size:11px;color:#888;"></div></div>
+  <div class="pg-crow"><span>Задний фон</span><input type="color" id="pg-col-bg" value="#050505" onchange="pgSaveTheme()"></div>
+  <div class="pg-crow"><span>Твои сообщения</span><input type="color" id="pg-col-user" value="#1e1e1e" onchange="pgSaveTheme()"></div>
+  <div class="pg-crow"><span>Ответы ИИ</span><input type="color" id="pg-col-ai" value="#111111" onchange="pgSaveTheme()"></div>
+  <div class="pg-crow"><span>Эффект на фоне</span>
+    <select id="pg-fx-sel" onchange="pgSaveTheme()" style="background:#141414;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:4px 8px;font-size:12px;">
+      <option value="snow">❄️ Снег (родной)</option>
+      <option value="sakura">🌸 Лепестки сакуры</option>
+      <option value="matrix">🟩 Код Матрицы</option>
+      <option value="embers">✨ Золотые искры</option>
+      <option value="warp">🚀 Звёздный варп</option>
+      <option value="none">⬛ Без частиц</option>
+    </select>
+  </div>
+  <button class="pg-btn-sec" onclick="pgResetTheme()">Сбросить цвета</button>
+  <button class="pg-btn-sec" id="pg-dev-btn" style="display:none;background:#fff;color:#050505;" onclick="document.getElementById('pg-settings-modal').style.display='none';document.getElementById('pg-dev-modal').style.display='flex'">⚡ Панель разработчика</button>
+  <button class="pg-btn-sec" onclick="document.getElementById('pg-settings-modal').style.display='none';pgMembers()">👥 Участники</button>
+  <button class="pg-btn-sec" style="color:#f88;" onclick="pgLogout()">Выйти</button>
+</div></div>
+<div id="pg-members-modal" onclick="if(event.target===this)this.style.display='none'"><div class="pg-card" style="max-height:420px;overflow-y:auto;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>👥 Участники</b><span style="cursor:pointer" onclick="document.getElementById('pg-members-modal').style.display='none'">✕</span></div><div id="pg-members-list"></div></div></div>
+<div id="pg-dev-modal" onclick="if(event.target===this)this.style.display='none'"><div class="pg-card" style="width:410px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>⚡ Режим разработчика</b><span style="cursor:pointer" onclick="document.getElementById('pg-dev-modal').style.display='none'">✕</span></div><textarea id="pg-dev-prompt" rows="4" class="pg-inp" placeholder="Новый характер ИИ..."></textarea><button class="pg-btn" onclick="pgSetPrompt()">Обновить характер</button><div id="pg-dev-st" style="color:#8f8;font-size:11px;margin-top:6px;text-align:center;"></div></div></div>
+<style id="pg-custom-theme-style"></style>
+
+
+<script>
+const PG_API='http://'+'127.0.0'+'.1:11435';let pgMode='login';
+function pgTab(m){pgMode=m;document.getElementById('tab-login').classList.toggle('active',m==='login');document.getElementById('tab-reg').classList.toggle('active',m==='reg');document.getElementById('pg-nick').style.display=m==='reg'?'block':'none';document.getElementById('pg-submit').textContent=m==='reg'?'Зарегистрироваться':'Войти';}
+function pgSetUser(u){localStorage.setItem('poligon_user',JSON.stringify(u));document.getElementById('pg-auth-overlay').style.display='none';document.getElementById('pg-gear-btn').style.display='flex';document.getElementById('pg-prof-name').innerHTML='👤 '+u.nick+(u.is_dev?' <span class="pg-dev-tag">DEV</span>':'');document.getElementById('pg-prof-mail').textContent=u.email;document.getElementById('pg-dev-btn').style.display=u.is_dev?'block':'none';}
+function pgLogout(){localStorage.removeItem('poligon_user');document.getElementById('pg-settings-modal').style.display='none';document.getElementById('pg-gear-btn').style.display='none';document.getElementById('pg-auth-overlay').style.display='flex';}
+async function pgAuth(){const email=document.getElementById('pg-email').value.trim(),password=document.getElementById('pg-pass').value.trim(),nick=document.getElementById('pg-nick').value.trim();const r=await fetch(PG_API+(pgMode==='reg'?'/api/register':'/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,nick})});const d=await r.json();if(d.ok)pgSetUser(d.user);else document.getElementById('pg-err').textContent=d.err||'Ошибка';}
+async function pgMembers(){document.getElementById('pg-members-modal').style.display='flex';const me=JSON.parse(localStorage.getItem('poligon_user')||'{}');const r=await fetch(PG_API+'/api/users');const d=await r.json();document.getElementById('pg-members-list').innerHTML=(d.users||[]).map((x,i)=>`<div class="pg-row"><span><b>${i+1}. ${x.nick}</b> ${x.is_dev?'<span class="pg-dev-tag">DEV</span>':''}</span><span>${x.email}${(me.is_dev&&x.email!==me.email)?`<button onclick="pgDel('${x.email}')" style="background:#411;color:#f88;border:none;border-radius:4px;cursor:pointer;margin-left:5px;">✕</button>`:''}</span></div>`).join('')||'Пусто';}
+async function pgDel(email){await fetch(PG_API+'/api/dev/delete_user',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});pgMembers();}
+async function pgSetPrompt(){const prompt=document.getElementById('pg-dev-prompt').value.trim();if(!prompt)return;await fetch(PG_API+'/api/dev/set_prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});document.getElementById('pg-dev-st').textContent='Характер обновлён!';}
+function pgApplyTheme(th){if(!th)return;document.getElementById('pg-col-bg').value=th.bg||'#050505';document.getElementById('pg-col-user').value=th.user||'#1e1e1e';document.getElementById('pg-col-ai').value=th.ai||'#111111';document.getElementById('pg-custom-theme-style').textContent=`html,body,#app,.main,.chat-wrap{background:${th.bg}!important;}.msg.user,.msg.u,.user-msg{background:${th.user}!important;}.msg.bot,.msg.a,.msg.assistant,.ai-msg{background:${th.ai}!important;}`;}
+function pgSaveTheme(){const th={bg:document.getElementById('pg-col-bg').value,user:document.getElementById('pg-col-user').value,ai:document.getElementById('pg-col-ai').value};localStorage.setItem('poligon_theme',JSON.stringify(th));pgApplyTheme(th);}
+function pgResetTheme(){localStorage.removeItem('poligon_theme');pgApplyTheme({bg:'#050505',user:'#1e1e1e',ai:'#111111'});}
+(function(){try{const u=JSON.parse(localStorage.getItem('poligon_user')||'null');if(u&&u.email)pgSetUser(u);}catch(e){}try{const th=JSON.parse(localStorage.getItem('poligon_theme')||'null');if(th)pgApplyTheme(th);}catch(e){}})();
+</script>
+
+
+<script>
+let pgFxMode = 'snow', pgPts = [];
+function pgInitFx(mode) {
+  pgFxMode = mode || 'snow';
+  document.querySelectorAll('canvas:not(#pg-fx-canvas)').forEach(c => { c.style.display = (pgFxMode === 'snow') ? 'block' : 'none'; });
+  const cv = document.getElementById('pg-fx-canvas');
+  if (!cv) return;
+  cv.style.display = (pgFxMode === 'snow' || pgFxMode === 'none') ? 'none' : 'block';
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  pgPts = [];
+  const cnt = pgFxMode === 'matrix' ? Math.floor(cv.width / 18) : 55;
+  for (let i = 0; i < cnt; i++) {
+    pgPts.push({
+      x: Math.random() * cv.width,
+      y: Math.random() * cv.height,
+      r: 2 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 1.2,
+      vy: 0.7 + Math.random() * 1.6,
+      a: Math.random() * 6.28,
+      z: 0.2 + Math.random() * 0.8
+    });
+  }
+}
+window.addEventListener('resize', () => pgInitFx(pgFxMode));
+
+(function loopFx(){
+  requestAnimationFrame(loopFx);
+  if (pgFxMode === 'snow' || pgFxMode === 'none') return;
+  const cv = document.getElementById('pg-fx-canvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  if (pgFxMode === 'matrix') {
+    ctx.fillStyle = 'rgba(5, 5, 5, 0.14)';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#00ff66';
+    ctx.font = '13px monospace';
+    const chars = '01アイウエオカキクケコZXY';
+    pgPts.forEach((p, idx) => {
+      const ch = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(ch, idx * 18, p.y);
+      p.y += 14;
+      if (p.y > cv.height && Math.random() > 0.96) p.y = 0;
+    });
+    return;
+  }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  pgPts.forEach(p => {
+    if (pgFxMode === 'sakura') {
+      p.a += 0.03; p.x += Math.sin(p.a) * 0.9 + 0.4; p.y += p.vy;
+      if (p.y > cv.height) { p.y = -10; p.x = Math.random() * cv.width; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+      ctx.fillStyle = 'rgba(255, 175, 205, 0.82)';
+      ctx.beginPath(); ctx.ellipse(0, 0, p.r + 2, p.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (pgFxMode === 'embers') {
+      p.a += 0.04; p.x += Math.sin(p.a) * 0.6; p.y -= p.vy * 0.85;
+      if (p.y < -10) { p.y = cv.height + 10; p.x = Math.random() * cv.width; }
+      ctx.fillStyle = 'rgba(255, 195, 75, 0.85)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2); ctx.fill();
+    } else if (pgFxMode === 'warp') {
+      const cx = cv.width / 2, cy = cv.height / 2;
+      p.x += (p.x - cx) * 0.035; p.y += (p.y - cy) * 0.035;
+      if (p.x < 0 || p.x > cv.width || p.y < 0 || p.y > cv.height) {
+        p.x = cx + (Math.random() - 0.5) * 120; p.y = cy + (Math.random() - 0.5) * 120;
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - (p.x - cx) * 0.08, p.y - (p.y - cy) * 0.08); ctx.stroke();
+    }
+  });
+})();
+
+const origApplyTh = pgApplyTheme;
+pgApplyTheme = function(th) {
+  origApplyTh(th);
+  const fx = (th && th.fx) ? th.fx : 'snow';
+  const sel = document.getElementById('pg-fx-sel');
+  if (sel) sel.value = fx;
+  pgInitFx(fx);
+};
+pgSaveTheme = function() {
+  const th = {
+    bg: document.getElementById('pg-col-bg').value,
+    user: document.getElementById('pg-col-user').value,
+    ai: document.getElementById('pg-col-ai').value,
+    fx: document.getElementById('pg-fx-sel').value
+  };
+  localStorage.setItem('poligon_theme', JSON.stringify(th));
+  pgApplyTheme(th);
+};
+pgResetTheme = function() {
+  localStorage.removeItem('poligon_theme');
+  pgApplyTheme({bg:'#050505', user:'#1e1e1e', ai:'#111111', fx:'snow'});
+};
+(function(){
+  try {
+    const th = JSON.parse(localStorage.getItem('poligon_theme') || 'null');
+    pgInitFx(th && th.fx ? th.fx : 'snow');
+  } catch(e) { pgInitFx('snow'); }
+})();
+</script>
+
+</body></html>

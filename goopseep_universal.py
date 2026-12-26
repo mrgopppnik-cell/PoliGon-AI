@@ -147,5 +147,6 @@ def launch():
 
 if __name__ == "__main__":
     auto_update()
-    threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever, daemon=True).start()
+    threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever, daemon=True).start()
     launch()
+    while True: time.sleep(1)

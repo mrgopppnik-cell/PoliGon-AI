@@ -39,14 +39,14 @@ def _is_dev(em, nk=""):
 
 def ask_cloud(msgs):
     sys_txt = msgs[0]["content"] if (msgs and msgs[0].get("role") == "system") else HARSH_SYS
-    hist = []
-    for m in msgs[-6:]:
-        if m.get("role") == "user": hist.append("Пользователь: " + m["content"])
-        elif m.get("role") == "assistant": hist.append("Ты: " + m["content"])
-    prompt = "\n".join(hist) if hist else "Привет"
-    safe_p = re.sub(r'[/?#%&]+', ' ', prompt[:1500]).strip() or "Привет"
+    last_u = ""
+    for m in reversed(msgs):
+        if m.get("role") == "user":
+            last_u = m["content"]
+            break
+    safe_p = re.sub(r'[^a-zA-Zа-яА-ЯёЁ0-9 ,.!()-]+', ' ', last_u[:600]).strip() or "Привет"
     q = urllib.parse.quote(safe_p)
-    s = urllib.parse.quote(sys_txt[:900])
+    s = urllib.parse.quote(sys_txt[:500])
     u = "https://" + "text.pollinations.ai" + f"/{q}?system={s}&model=openai"
     req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=35, context=SSL_CTX) as r:

@@ -1,4 +1,23 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>PoliGon AI</title><style>
+<!DOCTYPE html><html lang="ru"><head>
+<script>
+if (typeof window.localStorage === 'undefined') {
+  const _mem = {};
+  window.localStorage = {
+    getItem(k) {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : (_mem[k] || null);
+    },
+    setItem(k, v) {
+      _mem[k] = String(v);
+      document.cookie = k + '=' + encodeURIComponent(v) + '; path=/; max-age=31536000';
+    },
+    removeItem(k) {
+      delete _mem[k];
+      document.cookie = k + '=; path=/; max-age=0';
+    }
+  };
+}
+</script><meta charset="UTF-8"><title>PoliGon AI</title><style>
 *{box-sizing:border-box;margin:0;padding:0;color-scheme:dark}
 body{background:#070709;color:#e4e4e7;font-family:sans-serif;height:100vh;display:flex;overflow:hidden}
 canvas{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -43,8 +62,7 @@ textarea{width:100%;background:transparent;border:none;color:#ffffff !important;
 .think-box{background:#0b0b0e;border-left:2px solid #71717a;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;color:#a1a1aa}
 .think-box summary{cursor:pointer;color:#a1a1aa;font-size:12px;user-select:none;outline:none;font-weight:600}
 .think-text{margin-top:6px;white-space:pre-wrap;line-height:1.45;color:#a1a1aa}
-</style></head><body>
-<canvas id="pg-fx-canvas" style="position:fixed;inset:0;pointer-events:none;z-index:1;"></canvas><canvas id="s"></canvas>
+</style></head><body><canvas id="s"></canvas>
 <aside id="sb" class="closed"><div class="top"><button class="btn" style="width:100%" onclick="newChat()">+ Новый чат</button></div><div id="list"></div></aside>
 <main><header><div style="display:flex;gap:10px;align-items:center"><button class="btn" onclick="sb.classList.toggle('closed')">☰</button><span style="font-size:13px;color:#a1a1aa">POLIGON AI · LOCAL</span></div><select id="mdl" class="btn"></select></header>
 <div id="chat"></div><footer><div id="pv" style="display:none;margin-bottom:8px"><img id="pi" style="height:60px;border-radius:8px"><button class="btn" onclick="clrImg()">×</button></div>
@@ -53,8 +71,8 @@ textarea{width:100%;background:transparent;border:none;color:#ffffff !important;
 <div style="display:flex;gap:8px;align-items:center"><div class="lvl-wrap" onclick="event.stopPropagation()"><button class="btn" id="lvl-btn" onclick="lvlMenu.classList.toggle('open')">Легко ▾</button><div class="lvl-menu" id="lvlMenu"><div class="ruler-head"><span class="ruler-title">Напряжение ИИ</span><span class="ruler-val" id="rVal">Легко</span></div><div class="ruler-track" id="rTrack"><div class="ruler-fill" id="rFill"></div><div class="ruler-ticks" id="rTicks"></div></div><div class="ruler-labels"><span>Легко</span><span>Средне</span><span>Тяжело</span><span>Макс</span><span>Эксперт</span></div></div></div><button class="send" id="sendBtn" onclick="go()">↑</button></div></div></div></footer></main>
 <script>
 const p_api = 11434, p_web = 11435;
-const U_API = "http://127.0.0.1:" + p_api;
-const U_WEB = "http://127.0.0.1:" + p_web;
+const U_API="http://127.0.0.1:11435";
+const U_WEB="http://127.0.0.1:11435";
 
 const c = s, x = c.getContext("2d");
 let w = innerWidth, h = innerHeight, fl = [], pileBot = new Float32Array(2500), pileBox = new Float32Array(2500), boxRect = {left:0, right:0, top:0, width:0};
@@ -622,9 +640,6 @@ async function pgSavePrompt() {
 })();
 </script>
 
-
-
-
 <style>
 #pg-auth-overlay,#pg-settings-modal,#pg-members-modal,#pg-dev-modal{position:fixed;inset:0;z-index:99999;background:rgba(5,5,5,.86);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif}
 #pg-settings-modal,#pg-members-modal,#pg-dev-modal{display:none;z-index:99998}
@@ -677,124 +692,101 @@ async function pgSavePrompt() {
 <div id="pg-members-modal" onclick="if(event.target===this)this.style.display='none'"><div class="pg-card" style="max-height:420px;overflow-y:auto;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>👥 Участники</b><span style="cursor:pointer" onclick="document.getElementById('pg-members-modal').style.display='none'">✕</span></div><div id="pg-members-list"></div></div></div>
 <div id="pg-dev-modal" onclick="if(event.target===this)this.style.display='none'"><div class="pg-card" style="width:410px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>⚡ Режим разработчика</b><span style="cursor:pointer" onclick="document.getElementById('pg-dev-modal').style.display='none'">✕</span></div><textarea id="pg-dev-prompt" rows="4" class="pg-inp" placeholder="Новый характер ИИ..."></textarea><button class="pg-btn" onclick="pgSetPrompt()">Обновить характер</button><div id="pg-dev-st" style="color:#8f8;font-size:11px;margin-top:6px;text-align:center;"></div></div></div>
 <style id="pg-custom-theme-style"></style>
-
-
 <script>
-const PG_API='';let pgMode='login';
-function pgTab(m){pgMode=m;document.getElementById('tab-login').classList.toggle('active',m==='login');document.getElementById('tab-reg').classList.toggle('active',m==='reg');document.getElementById('pg-nick').style.display=m==='reg'?'block':'none';document.getElementById('pg-submit').textContent=m==='reg'?'Зарегистрироваться':'Войти';}
-function pgSetUser(u){localStorage.setItem('poligon_user',JSON.stringify(u));document.getElementById('pg-auth-overlay').style.display='none';document.getElementById('pg-gear-btn').style.display='flex';document.getElementById('pg-prof-name').innerHTML='👤 '+u.nick+(u.is_dev?' <span class="pg-dev-tag">DEV</span>':'');document.getElementById('pg-prof-mail').textContent=u.email;document.getElementById('pg-dev-btn').style.display=u.is_dev?'block':'none';}
-function pgLogout(){localStorage.removeItem('poligon_user');document.getElementById('pg-settings-modal').style.display='none';document.getElementById('pg-gear-btn').style.display='none';document.getElementById('pg-auth-overlay').style.display='flex';}
-async function pgAuth(){const email=document.getElementById('pg-email').value.trim(),password=document.getElementById('pg-pass').value.trim(),nick=document.getElementById('pg-nick').value.trim();const r=await fetch(PG_API+(pgMode==='reg'?'/api/register':'/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,nick})});const d=await r.json();if(d.ok)pgSetUser(d.user);else document.getElementById('pg-err').textContent=d.err||'Ошибка';}
-async function pgMembers(){document.getElementById('pg-members-modal').style.display='flex';const me=JSON.parse(localStorage.getItem('poligon_user')||'{}');const r=await fetch(PG_API+'/api/users');const d=await r.json();document.getElementById('pg-members-list').innerHTML=(d.users||[]).map((x,i)=>`<div class="pg-row"><span><b>${i+1}. ${x.nick}</b> ${x.is_dev?'<span class="pg-dev-tag">DEV</span>':''}</span><span>${x.email}${(me.is_dev&&x.email!==me.email)?`<button onclick="pgDel('${x.email}')" style="background:#411;color:#f88;border:none;border-radius:4px;cursor:pointer;margin-left:5px;">✕</button>`:''}</span></div>`).join('')||'Пусто';}
-async function pgDel(email){await fetch(PG_API+'/api/dev/delete_user',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});pgMembers();}
-async function pgSetPrompt(){const prompt=document.getElementById('pg-dev-prompt').value.trim();if(!prompt)return;await fetch(PG_API+'/api/dev/set_prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});document.getElementById('pg-dev-st').textContent='Характер обновлён!';}
-function pgApplyTheme(th){if(!th)return;document.getElementById('pg-col-bg').value=th.bg||'#050505';document.getElementById('pg-col-user').value=th.user||'#1e1e1e';document.getElementById('pg-col-ai').value=th.ai||'#111111';document.getElementById('pg-custom-theme-style').textContent=`html,body,#app,.main,.chat-wrap{background:${th.bg}!important;}.msg.user,.msg.u,.user-msg{background:${th.user}!important;}.msg.bot,.msg.a,.msg.assistant,.ai-msg{background:${th.ai}!important;}`;}
-function pgSaveTheme(){const th={bg:document.getElementById('pg-col-bg').value,user:document.getElementById('pg-col-user').value,ai:document.getElementById('pg-col-ai').value};localStorage.setItem('poligon_theme',JSON.stringify(th));pgApplyTheme(th);}
-function pgResetTheme(){localStorage.removeItem('poligon_theme');pgApplyTheme({bg:'#050505',user:'#1e1e1e',ai:'#111111'});}
-(function(){try{const u=JSON.parse(localStorage.getItem('poligon_user')||'null');if(u&&u.email)pgSetUser(u);}catch(e){}try{const th=JSON.parse(localStorage.getItem('poligon_theme')||'null');if(th)pgApplyTheme(th);}catch(e){}})();
-</script>
 
+const pgStore = {
+  get(k) {
+    try { if (window.localStorage) return window.pgStore.get(k); } catch (e) {}
+    const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  },
+  set(k, v) {
+    try { if (window.localStorage) { window.pgStore.set(k, v); return; } } catch (e) {}
+    document.cookie = k + '=' + encodeURIComponent(v) + '; path=/; max-age=31536000';
+  },
+  del(k) {
+    try { if (window.localStorage) window.pgStore.del(k); } catch (e) {}
+    document.cookie = k + '=; path=/; max-age=0';
+  }
+};
 
-<script>
-let pgFxMode = 'snow', pgPts = [];
-function pgInitFx(mode) {
-  pgFxMode = mode || 'snow';
-  document.querySelectorAll('canvas:not(#pg-fx-canvas)').forEach(c => { c.style.display = (pgFxMode === 'snow') ? 'block' : 'none'; });
-  const cv = document.getElementById('pg-fx-canvas');
-  if (!cv) return;
-  cv.style.display = (pgFxMode === 'snow' || pgFxMode === 'none') ? 'none' : 'block';
-  cv.width = window.innerWidth; cv.height = window.innerHeight;
-  pgPts = [];
-  const cnt = pgFxMode === 'matrix' ? Math.floor(cv.width / 18) : 55;
-  for (let i = 0; i < cnt; i++) {
-    pgPts.push({
-      x: Math.random() * cv.width,
-      y: Math.random() * cv.height,
-      r: 2 + Math.random() * 4,
-      vx: (Math.random() - 0.5) * 1.2,
-      vy: 0.7 + Math.random() * 1.6,
-      a: Math.random() * 6.28,
-      z: 0.2 + Math.random() * 0.8
-    });
+let pgMode = 'login';
+function pgTab(m) {
+  pgMode = m;
+  document.getElementById('tab-login').classList.toggle('active', m === 'login');
+  document.getElementById('tab-reg').classList.toggle('active', m === 'reg');
+  document.getElementById('pg-nick').style.display = m === 'reg' ? 'block' : 'none';
+  document.getElementById('pg-submit').textContent = m === 'reg' ? 'Зарегистрироваться' : 'Войти';
+  document.getElementById('pg-err').textContent = '';
+}
+function pgSetUser(u) {
+  pgStore.set('poligon_user', JSON.stringify(u));
+  document.getElementById('pg-auth-overlay').style.display = 'none';
+  document.getElementById('pg-gear-btn').style.display = 'flex';
+  document.getElementById('pg-prof-name').innerHTML = '👤 ' + u.nick + (u.is_dev ? ' <span class="pg-dev-tag">DEV</span>' : '');
+  document.getElementById('pg-prof-mail').textContent = u.email;
+  document.getElementById('pg-dev-btn').style.display = u.is_dev ? 'block' : 'none';
+}
+function pgLogout() { fetch('/api/logout',{method:'POST'}).catch(()=>{});
+  pgStore.del('poligon_user');
+  document.getElementById('pg-settings-modal').style.display = 'none';
+  document.getElementById('pg-gear-btn').style.display = 'none';
+  document.getElementById('pg-auth-overlay').style.display = 'flex';
+}
+async function pgAuth() {
+  const email = document.getElementById('pg-email').value.trim();
+  const password = document.getElementById('pg-pass').value.trim();
+  const nick = document.getElementById('pg-nick').value.trim();
+  const ep = pgMode === 'reg' ? '/api/register' : '/api/login';
+  try {
+    const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, nick }) });
+    const d = await r.json();
+    if (d.ok && d.user) pgSetUser(d.user);
+    else document.getElementById('pg-err').textContent = d.err || 'Ошибка';
+  } catch (e) {
+    document.getElementById('pg-err').textContent = 'Ошибка: ' + e;
   }
 }
-window.addEventListener('resize', () => pgInitFx(pgFxMode));
-
-(function loopFx(){
-  requestAnimationFrame(loopFx);
-  if (pgFxMode === 'snow' || pgFxMode === 'none') return;
-  const cv = document.getElementById('pg-fx-canvas');
-  if (!cv) return;
-  const ctx = cv.getContext('2d');
-  if (pgFxMode === 'matrix') {
-    ctx.fillStyle = 'rgba(5, 5, 5, 0.14)';
-    ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = '#00ff66';
-    ctx.font = '13px monospace';
-    const chars = '01アイウエオカキクケコZXY';
-    pgPts.forEach((p, idx) => {
-      const ch = chars[Math.floor(Math.random() * chars.length)];
-      ctx.fillText(ch, idx * 18, p.y);
-      p.y += 14;
-      if (p.y > cv.height && Math.random() > 0.96) p.y = 0;
-    });
-    return;
-  }
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  pgPts.forEach(p => {
-    if (pgFxMode === 'sakura') {
-      p.a += 0.03; p.x += Math.sin(p.a) * 0.9 + 0.4; p.y += p.vy;
-      if (p.y > cv.height) { p.y = -10; p.x = Math.random() * cv.width; }
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
-      ctx.fillStyle = 'rgba(255, 175, 205, 0.82)';
-      ctx.beginPath(); ctx.ellipse(0, 0, p.r + 2, p.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    } else if (pgFxMode === 'embers') {
-      p.a += 0.04; p.x += Math.sin(p.a) * 0.6; p.y -= p.vy * 0.85;
-      if (p.y < -10) { p.y = cv.height + 10; p.x = Math.random() * cv.width; }
-      ctx.fillStyle = 'rgba(255, 195, 75, 0.85)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2); ctx.fill();
-    } else if (pgFxMode === 'warp') {
-      const cx = cv.width / 2, cy = cv.height / 2;
-      p.x += (p.x - cx) * 0.035; p.y += (p.y - cy) * 0.035;
-      if (p.x < 0 || p.x > cv.width || p.y < 0 || p.y > cv.height) {
-        p.x = cx + (Math.random() - 0.5) * 120; p.y = cy + (Math.random() - 0.5) * 120;
-      }
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - (p.x - cx) * 0.08, p.y - (p.y - cy) * 0.08); ctx.stroke();
-    }
-  });
-})();
-
-const origApplyTh = pgApplyTheme;
-pgApplyTheme = function(th) {
-  origApplyTh(th);
-  const fx = (th && th.fx) ? th.fx : 'snow';
-  const sel = document.getElementById('pg-fx-sel');
-  if (sel) sel.value = fx;
-  pgInitFx(fx);
-};
-pgSaveTheme = function() {
-  const th = {
-    bg: document.getElementById('pg-col-bg').value,
-    user: document.getElementById('pg-col-user').value,
-    ai: document.getElementById('pg-col-ai').value,
-    fx: document.getElementById('pg-fx-sel').value
-  };
-  localStorage.setItem('poligon_theme', JSON.stringify(th));
+async function pgMembers() {
+  document.getElementById('pg-members-modal').style.display = 'flex';
+  const me = JSON.parse(pgStore.get('poligon_user') || '{}');
+  const r = await fetch(window.location.origin + '/api/users');
+  const d = await r.json();
+  document.getElementById('pg-members-list').innerHTML = (d.users || []).map((x, i) =>
+    `<div class="pg-row"><span><b>${i+1}. ${x.nick}</b> ${x.is_dev ? '<span class="pg-dev-tag">DEV</span>' : ''}</span><span>${x.email}${(me.is_dev && x.email !== me.email) ? `<button onclick="pgDel('${x.email}')" style="background:#411;color:#f88;border:none;border-radius:4px;cursor:pointer;margin-left:5px;">✕</button>` : ''}</span></div>`
+  ).join('') || 'Пусто';
+}
+async function pgDel(email) {
+  await fetch(window.location.origin + '/api/dev/delete_user', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+  pgMembers();
+}
+async function pgSetPrompt() {
+  const prompt = document.getElementById('pg-dev-prompt').value.trim();
+  if (!prompt) return;
+  await fetch(window.location.origin + '/api/dev/set_prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+  document.getElementById('pg-dev-st').textContent = 'Характер обновлён!';
+}
+function pgApplyTheme(th) {
+  if (!th) return;
+  document.getElementById('pg-col-bg').value = th.bg || '#050505';
+  document.getElementById('pg-col-user').value = th.user || '#1e1e1e';
+  document.getElementById('pg-col-ai').value = th.ai || '#111111';
+  document.getElementById('pg-custom-theme-style').textContent =
+    `html,body,#app,.main,.chat-wrap{background:${th.bg}!important;}.msg.user,.msg.u,.user-msg{background:${th.user}!important;}.msg.bot,.msg.a,.msg.assistant,.ai-msg{background:${th.ai}!important;}`;
+}
+function pgSaveTheme() {
+  const th = { bg: document.getElementById('pg-col-bg').value, user: document.getElementById('pg-col-user').value, ai: document.getElementById('pg-col-ai').value };
+  pgStore.set('poligon_theme', JSON.stringify(th));
   pgApplyTheme(th);
-};
-pgResetTheme = function() {
-  localStorage.removeItem('poligon_theme');
-  pgApplyTheme({bg:'#050505', user:'#1e1e1e', ai:'#111111', fx:'snow'});
-};
-(function(){
-  try {
-    const th = JSON.parse(localStorage.getItem('poligon_theme') || 'null');
-    pgInitFx(th && th.fx ? th.fx : 'snow');
-  } catch(e) { pgInitFx('snow'); }
+}
+function pgResetTheme() {
+  pgStore.del('poligon_theme');
+  pgApplyTheme({ bg: '#050505', user: '#1e1e1e', ai: '#111111' });
+}
+(function () {
+  fetch('/api/me').then(r=>r.json()).then(d=>{if(d&&d.ok&&d.user)pgSetUser(d.user);}).catch(()=>{});
+  try { const u = JSON.parse(pgStore.get('poligon_user') || 'null'); if (u && u.email) pgSetUser(u); } catch (e) {}
+  try { const th = JSON.parse(pgStore.get('poligon_theme') || 'null'); if (th) pgApplyTheme(th); } catch (e) {}
 })();
 </script>
-
 </body></html>

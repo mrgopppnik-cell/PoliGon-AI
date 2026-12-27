@@ -44,7 +44,8 @@ def ask_cloud(msgs):
         if m.get("role") == "user": hist.append("Пользователь: " + m["content"])
         elif m.get("role") == "assistant": hist.append("Ты: " + m["content"])
     prompt = "\n".join(hist) if hist else "Привет"
-    q = urllib.parse.quote(prompt[:1800])
+    safe_p = re.sub(r'[/?#%&]+', ' ', prompt[:1500]).strip() or "Привет"
+    q = urllib.parse.quote(safe_p)
     s = urllib.parse.quote(sys_txt[:900])
     u = "https://" + "text.pollinations.ai" + f"/{q}?system={s}&model=openai"
     req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
